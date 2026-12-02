@@ -1,0 +1,1847 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>BRO, WHAT'S ON THE CEILING?!</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Bangers&family=Inter:wght@600;700;800;900&display=swap');
+
+    :root {
+      --bg-cream: #fffbeb;
+      --ink: #111827;
+      --yellow: #facc15;
+      --pink: #f43f5e;
+      --cyan: #06b6d4;
+      --purple: #8b5cf6;
+      --green: #22c55e;
+      --orange: #f97316;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #18181b;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      color: var(--ink);
+      touch-action: none;
+    }
+
+    #game-wrap {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 0%, #fef08a 0%, #fffbeb 55%, #fde68a 100%);
+    }
+
+    canvas#gameCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* =========================================
+       NEO-BRUTALIST HUD
+       ========================================= */
+    .hud {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      padding: 12px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .hud-left, .hud-right {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      pointer-events: auto;
+    }
+
+    .hud-pill {
+      background: #ffffff;
+      border: 3px solid var(--ink);
+      border-radius: 12px;
+      padding: 6px 12px;
+      box-shadow: 4px 4px 0 var(--ink);
+      font-weight: 900;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .hud-pill.score-pill {
+      background: var(--yellow);
+      font-size: 16px;
+    }
+
+    .hud-pill.combo-pill {
+      background: var(--cyan);
+      color: #ffffff;
+      text-shadow: 1px 1px 0 var(--ink);
+      transition: transform 0.15s ease;
+    }
+
+    .hud-pill.combo-pill.fever {
+      background: linear-gradient(90deg, #f43f5e, #f97316, #facc15, #22c55e, #06b6d4, #8b5cf6);
+      background-size: 300% 300%;
+      animation: rainbowShift 1.2s linear infinite;
+      transform: scale(1.08);
+    }
+
+    @keyframes rainbowShift {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
+    .hud-btn {
+      background: #ffffff;
+      border: 3px solid var(--ink);
+      border-radius: 12px;
+      padding: 6px 11px;
+      box-shadow: 3px 3px 0 var(--ink);
+      font-weight: 800;
+      font-size: 13px;
+      cursor: pointer;
+      transition: transform 0.1s ease, box-shadow 0.1s ease;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .hud-btn:hover {
+      background: #fef9c3;
+      transform: translate(-1px, -1px);
+      box-shadow: 4px 4px 0 var(--ink);
+    }
+
+    .hud-btn:active {
+      transform: translate(2px, 2px);
+      box-shadow: 1px 1px 0 var(--ink);
+    }
+
+    .hearts-box {
+      display: flex;
+      gap: 3px;
+      font-size: 18px;
+      line-height: 1;
+    }
+
+    .heart-lost {
+      opacity: 0.22;
+      filter: grayscale(1);
+    }
+
+    /* =========================================
+       OVERLAYS & MODALS
+       ========================================= */
+    .overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(17, 24, 39, 0.72);
+      backdrop-filter: blur(5px);
+      -webkit-backdrop-filter: blur(5px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      z-index: 30;
+    }
+
+    .overlay.hidden {
+      display: none;
+    }
+
+    .card {
+      width: 100%;
+      max-width: 490px;
+      max-height: 94vh;
+      overflow-y: auto;
+      background: var(--bg-cream);
+      border: 4px solid var(--ink);
+      border-radius: 22px;
+      box-shadow: 9px 9px 0 var(--ink);
+      padding: 20px 22px;
+      text-align: center;
+    }
+
+    .title-badge {
+      display: inline-block;
+      background: var(--pink);
+      color: #ffffff;
+      border: 3px solid var(--ink);
+      border-radius: 999px;
+      padding: 3px 12px;
+      font-size: 11px;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      box-shadow: 3px 3px 0 var(--ink);
+      margin-bottom: 8px;
+    }
+
+    .comic-title {
+      font-family: 'Bangers', cursive;
+      font-size: clamp(34px, 7vw, 48px);
+      line-height: 0.98;
+      letter-spacing: 0.03em;
+      color: var(--yellow);
+      -webkit-text-stroke: 2px var(--ink);
+      text-shadow: 4px 4px 0 var(--ink);
+      margin-bottom: 8px;
+    }
+
+    .subtitle {
+      font-size: 13px;
+      font-weight: 700;
+      color: #374151;
+      margin-bottom: 14px;
+      line-height: 1.4;
+    }
+
+    /* Face Upload Card */
+    .face-card {
+      background: #ffffff;
+      border: 3px solid var(--ink);
+      border-radius: 16px;
+      padding: 12px;
+      box-shadow: 5px 5px 0 var(--ink);
+      margin-bottom: 14px;
+      text-align: left;
+    }
+
+    .face-card-title {
+      font-size: 12px;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--ink);
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .face-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .preview-wrap {
+      width: 94px;
+      height: 94px;
+      min-width: 94px;
+      border-radius: 14px;
+      border: 3px solid var(--ink);
+      background: radial-gradient(circle at 50% 35%, #fef08a, #fde047);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    #facePreviewCanvas {
+      width: 94px;
+      height: 94px;
+      display: block;
+    }
+
+    .drop-area {
+      flex: 1;
+      border: 3px dashed var(--ink);
+      border-radius: 12px;
+      padding: 12px 10px;
+      text-align: center;
+      background: #e0f2fe;
+      cursor: pointer;
+      transition: background 0.15s ease, transform 0.1s ease;
+    }
+
+    .drop-area:hover, .drop-area.dragover {
+      background: #bae6fd;
+      transform: scale(1.01);
+    }
+
+    .drop-main {
+      font-size: 13px;
+      font-weight: 900;
+      color: var(--ink);
+      margin-bottom: 2px;
+    }
+
+    .drop-sub {
+      font-size: 11px;
+      font-weight: 700;
+      color: #475569;
+    }
+
+    .sliders-box {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 2px dashed #cbd5e1;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .sliders-box.hidden {
+      display: none;
+    }
+
+    .slider-line {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 11px;
+      font-weight: 800;
+    }
+
+    .slider-line label {
+      width: 72px;
+    }
+
+    .slider-line input[type="range"] {
+      flex: 1;
+      accent-color: var(--pink);
+      cursor: pointer;
+    }
+
+    .slider-val {
+      width: 36px;
+      text-align: right;
+      font-size: 11px;
+      color: #4b5563;
+    }
+
+    .reset-face-btn {
+      align-self: flex-end;
+      background: #fee2e2;
+      border: 2px solid var(--ink);
+      border-radius: 8px;
+      padding: 3px 9px;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    /* Controls Legend */
+    .tips-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 14px;
+      text-align: left;
+    }
+
+    .tip-box {
+      background: #ffffff;
+      border: 2.5px solid var(--ink);
+      border-radius: 10px;
+      padding: 7px 9px;
+      font-size: 11.5px;
+      font-weight: 700;
+      line-height: 1.3;
+    }
+
+    .tip-box b {
+      color: var(--pink);
+    }
+
+    .big-btn {
+      width: 100%;
+      background: var(--green);
+      color: #ffffff;
+      border: 4px solid var(--ink);
+      border-radius: 14px;
+      padding: 13px 18px;
+      font-family: 'Bangers', cursive;
+      font-size: 28px;
+      letter-spacing: 0.06em;
+      text-shadow: 2px 2px 0 var(--ink);
+      box-shadow: 5px 5px 0 var(--ink);
+      cursor: pointer;
+      transition: transform 0.1s ease, box-shadow 0.1s ease;
+    }
+
+    .big-btn:hover {
+      background: #16a34a;
+      transform: translate(-1px, -1px);
+      box-shadow: 6px 6px 0 var(--ink);
+    }
+
+    .big-btn:active {
+      transform: translate(3px, 3px);
+      box-shadow: 2px 2px 0 var(--ink);
+    }
+
+    /* Game Over Stats */
+    .defeat-banner {
+      background: #fee2e2;
+      border: 3px solid var(--ink);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 14px;
+      font-weight: 900;
+      color: #b91c1c;
+      margin-bottom: 12px;
+      box-shadow: 4px 4px 0 var(--ink);
+    }
+
+    .rank-badge {
+      display: inline-block;
+      background: var(--purple);
+      color: #ffffff;
+      border: 3px solid var(--ink);
+      border-radius: 12px;
+      padding: 6px 14px;
+      font-size: 15px;
+      font-weight: 900;
+      box-shadow: 4px 4px 0 var(--ink);
+      margin-bottom: 14px;
+    }
+
+    .go-stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .go-stat {
+      background: #ffffff;
+      border: 3px solid var(--ink);
+      border-radius: 12px;
+      padding: 10px;
+      box-shadow: 4px 4px 0 var(--ink);
+    }
+
+    .go-stat-val {
+      font-family: 'Bangers', cursive;
+      font-size: 32px;
+      color: var(--ink);
+      line-height: 1;
+    }
+
+    .go-stat-lbl {
+      font-size: 11px;
+      font-weight: 800;
+      color: #6b7280;
+      text-transform: uppercase;
+      margin-top: 3px;
+    }
+
+    @media (max-width: 560px) {
+      .hud { padding: 8px 10px; }
+      .hud-pill { padding: 5px 9px; font-size: 12px; }
+      .hud-btn { padding: 5px 8px; font-size: 12px; }
+      .card { padding: 16px 14px; }
+      .tips-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-wrap">
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- TOP HUD -->
+    <div class="hud">
+      <div class="hud-left">
+        <div class="hud-pill score-pill">🏆 <span id="scoreVal">0</span></div>
+        <div class="hud-pill combo-pill" id="comboPill">🔥 x<span id="comboVal">0</span></div>
+        <div class="hud-pill">
+          <div class="hearts-box" id="heartsBox">❤️❤️❤️</div>
+        </div>
+      </div>
+      <div class="hud-right">
+        <button class="hud-btn" id="swapFaceBtn" title="Upload or adjust your face">📷 Swap Face</button>
+        <button class="hud-btn" id="muteBtn" title="Toggle sound">🔊 SFX</button>
+      </div>
+    </div>
+
+    <!-- START / FACE CUSTOMIZER OVERLAY -->
+    <div class="overlay" id="startOverlay">
+      <div class="card">
+        <div class="title-badge">DEADPAN ARCADE COMEDY</div>
+        <h1 class="comic-title">BRO, WHAT'S ON THE CEILING?!</h1>
+        <p class="subtitle">
+          You refuse to look down. Catch Momos, Hot Chiya &amp; 5G Wi-Fi — dodge Flying Chappals &amp; Ceiling Fans!
+        </p>
+
+        <!-- PUT YOUR FACE IN THE GAME -->
+        <div class="face-card">
+          <div class="face-card-title">
+            <span>😎 PUT YOUR FACE IN THE GAME</span>
+            <span style="color:#f43f5e; font-size:11px;">Instant &amp; Local</span>
+          </div>
+          <div class="face-row">
+            <div class="preview-wrap">
+              <canvas id="facePreviewCanvas" width="94" height="94"></canvas>
+            </div>
+            <div class="drop-area" id="dropArea">
+              <div class="drop-main">📸 Click or Drop Selfie Here</div>
+              <div class="drop-sub" id="dropSub">Auto-framed for portrait selfies!</div>
+              <input type="file" id="faceFileInput" accept="image/*" style="display:none" />
+            </div>
+          </div>
+
+          <div class="sliders-box hidden" id="slidersBox">
+            <div class="slider-line">
+              <label for="zoomRange">Zoom</label>
+              <input type="range" id="zoomRange" min="1.0" max="3.5" step="0.05" value="2.1" />
+              <span class="slider-val" id="zoomVal">2.1x</span>
+            </div>
+            <div class="slider-line">
+              <label for="xRange">Offset X</label>
+              <input type="range" id="xRange" min="0" max="100" step="1" value="50" />
+              <span class="slider-val" id="xVal">50%</span>
+            </div>
+            <div class="slider-line">
+              <label for="yRange">Offset Y</label>
+              <input type="range" id="yRange" min="0" max="100" step="1" value="28" />
+              <span class="slider-val" id="yVal">28%</span>
+            </div>
+            <button type="button" class="reset-face-btn" id="resetFaceBtn">Use Cartoon Face</button>
+          </div>
+        </div>
+
+        <div class="tips-grid">
+          <div class="tip-box"><b>Move:</b> Mouse / Touch drag or <b>A / D / Arrows</b></div>
+          <div class="tip-box"><b>Headbutt Hop:</b> <b>Space / Click / Tap</b> to bonk hazards away!</div>
+          <div class="tip-box"><b>5x Combo:</b> Unlocks <b>FEVER MODE</b> (Shades + 2x pts)</div>
+          <div class="tip-box"><b>Pirate Hat:</b> Shields your head from 1 bonk!</div>
+        </div>
+
+        <button class="big-btn" id="playBtn">STARE UP &amp; PLAY!</button>
+      </div>
+    </div>
+
+    <!-- GAME OVER OVERLAY -->
+    <div class="overlay hidden" id="gameOverOverlay">
+      <div class="card">
+        <div class="title-badge" style="background:#111827;">CEILING WON</div>
+        <h1 class="comic-title" style="color:#f43f5e;">EMOTIONAL DAMAGE!</h1>
+        <div class="defeat-banner" id="defeatCause">Taken out by a Flying Chappal</div>
+        <div class="rank-badge" id="rankBadge">Novice Ceiling Starer</div>
+
+        <div class="go-stats">
+          <div class="go-stat">
+            <div class="go-stat-val" id="finalScore">0</div>
+            <div class="go-stat-lbl">Final Score</div>
+          </div>
+          <div class="go-stat">
+            <div class="go-stat-val" id="highScore">0</div>
+            <div class="go-stat-lbl">Best Score</div>
+          </div>
+        </div>
+
+        <button class="big-btn" id="playAgainBtn">PLAY AGAIN!</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * BRO, WHAT'S ON THE CEILING?!
+     * Single-file 2D Arcade Comedy Game
+     */
+    (function () {
+      'use strict';
+
+      /* ===========================================================
+         1. PROCEDURAL WEB AUDIO ENGINE (MEME & ARCADE SFX)
+         =========================================================== */
+      const SFX = {
+        ctx: null,
+        muted: false,
+        init() {
+          try {
+            if (!this.ctx) {
+              const AC = window.AudioContext || window.webkitAudioContext;
+              this.ctx = new AC();
+            }
+            if (this.ctx.state === 'suspended') this.ctx.resume();
+          } catch (e) {}
+        },
+        tone(freq, dur, type = 'sine', vol = 0.1, endFreq = null, delay = 0) {
+          if (this.muted || !this.ctx) return;
+          try {
+            const t = this.ctx.currentTime + delay;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, t);
+            if (endFreq) osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), t + dur);
+            gain.gain.setValueAtTime(vol, t);
+            gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(t);
+            osc.stop(t + dur);
+          } catch (e) {}
+        },
+        noise(dur, vol = 0.15, delay = 0) {
+          if (this.muted || !this.ctx) return;
+          try {
+            const t = this.ctx.currentTime + delay;
+            const bufferSize = this.ctx.sampleRate * dur;
+            const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+            const data = buffer.getChannelData(0);
+            for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+            const src = this.ctx.createBufferSource();
+            src.buffer = buffer;
+            const gain = this.ctx.createGain();
+            gain.gain.setValueAtTime(vol, t);
+            gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+            src.connect(gain);
+            gain.connect(this.ctx.destination);
+            src.start(t);
+          } catch (e) {}
+        },
+        boing() {
+          this.tone(190, 0.22, 'sine', 0.14, 580);
+          this.tone(240, 0.18, 'triangle', 0.08, 720, 0.03);
+        },
+        slurpPop() {
+          this.tone(320, 0.09, 'sine', 0.12, 820);
+          this.tone(680, 0.08, 'triangle', 0.09, 1050, 0.07);
+        },
+        coin() {
+          this.tone(988, 0.08, 'square', 0.06);
+          this.tone(1319, 0.18, 'square', 0.06, null, 0.07);
+        },
+        deflect() {
+          this.tone(420, 0.12, 'triangle', 0.14, 960);
+          this.noise(0.05, 0.08);
+        },
+        vineBoom() {
+          // Bass-boosted Vine boom + cartoon slap
+          this.noise(0.09, 0.25);
+          this.tone(150, 0.55, 'sine', 0.28, 32);
+          this.tone(95, 0.5, 'triangle', 0.2, 28);
+        },
+        bonk() {
+          this.tone(360, 0.12, 'triangle', 0.2, 110);
+          this.noise(0.06, 0.16);
+        },
+        fever() {
+          [523, 659, 784, 1046, 1318].forEach((f, i) => {
+            this.tone(f, 0.14, 'square', 0.055, null, i * 0.065);
+          });
+        },
+        sadTrombone() {
+          this.tone(311, 0.28, 'sawtooth', 0.08, 293, 0);
+          this.tone(293, 0.28, 'sawtooth', 0.08, 277, 0.3);
+          this.tone(277, 0.28, 'sawtooth', 0.08, 261, 0.6);
+          this.tone(261, 0.65, 'sawtooth', 0.09, 215, 0.9);
+        }
+      };
+
+      /* ===========================================================
+         2. DOM & CANVAS REFERENCES
+         =========================================================== */
+      const canvas = document.getElementById('gameCanvas');
+      const ctx = canvas.getContext('2d');
+      const prevCanvas = document.getElementById('facePreviewCanvas');
+      const pctx = prevCanvas.getContext('2d');
+
+      const ui = {
+        scoreVal: document.getElementById('scoreVal'),
+        comboVal: document.getElementById('comboVal'),
+        comboPill: document.getElementById('comboPill'),
+        heartsBox: document.getElementById('heartsBox'),
+        startOverlay: document.getElementById('startOverlay'),
+        gameOverOverlay: document.getElementById('gameOverOverlay'),
+        playBtn: document.getElementById('playBtn'),
+        playAgainBtn: document.getElementById('playAgainBtn'),
+        swapFaceBtn: document.getElementById('swapFaceBtn'),
+        muteBtn: document.getElementById('muteBtn'),
+        dropArea: document.getElementById('dropArea'),
+        dropSub: document.getElementById('dropSub'),
+        faceFileInput: document.getElementById('faceFileInput'),
+        slidersBox: document.getElementById('slidersBox'),
+        zoomRange: document.getElementById('zoomRange'),
+        xRange: document.getElementById('xRange'),
+        yRange: document.getElementById('yRange'),
+        zoomVal: document.getElementById('zoomVal'),
+        xVal: document.getElementById('xVal'),
+        yVal: document.getElementById('yVal'),
+        resetFaceBtn: document.getElementById('resetFaceBtn'),
+        defeatCause: document.getElementById('defeatCause'),
+        rankBadge: document.getElementById('rankBadge'),
+        finalScore: document.getElementById('finalScore'),
+        highScore: document.getElementById('highScore')
+      };
+
+      /* ===========================================================
+         3. CUSTOM FACE STATE (SMART SELFIE DEFAULTS)
+         =========================================================== */
+      const customFace = {
+        img: null,
+        zoom: 2.1,
+        offsetX: 50, // 0..100%
+        offsetY: 28  // 0..100%
+      };
+
+      /* ===========================================================
+         4. GAME STATE
+         =========================================================== */
+      const STORAGE_KEY = 'bro_ceiling_highscore_v1';
+      let highScore = parseInt(localStorage.getItem(STORAGE_KEY) || '0', 10);
+
+      let state = 'start'; // 'start' | 'playing' | 'gameover'
+      let score = 0;
+      let combo = 0;
+      let hearts = 3;
+      let elapsed = 0;
+      let clock = 0;
+      let lastTime = 0;
+
+      // Juice & Effects
+      let shakeTime = 0;
+      let shakeMag = 0;
+      let freezeTimer = 0;
+      let redFlash = 0;
+      let lastDefeatCause = 'Taken out by a Flying Chappal';
+
+      // Timers
+      let spawnTimer = 0;
+      let pigeonTimer = 7;
+      let speechTimer = 3.5;
+
+      // Entities
+      let items = [];
+      let particles = [];
+      let floatTexts = [];
+      let pigeons = [];
+
+      // Player
+      const player = {
+        x: 300,
+        targetX: 300,
+        y: 500,
+        baseY: 500,
+        vy: 0,
+        vx: 0,
+        r: 44,
+        scaleX: 1,
+        scaleY: 1,
+        spin: 0,
+        hopping: false,
+        hopCooldown: 0,
+        invuln: 0,
+        hitAnim: 0,
+        hasShield: false,
+        caffeineTimer: 0,
+        speech: '',
+        speechLife: 0
+      };
+
+      const SPEECH_LINES = [
+        'Bro what is up there?',
+        'Is that fan wobbling?',
+        'I just wanted momos...',
+        'Zero thoughts, just vibes.',
+        'That crack looks new.',
+        'Not looking down. Never.',
+        'Why is it raining chappals?'
+      ];
+
+      const HIT_CAPTIONS = [
+        'EMOTIONAL DAMAGE!',
+        'BONK!',
+        "SHOULD'VE LOOKED DOWN!",
+        'CEILING WON!'
+      ];
+
+      const keys = {};
+      let pointerActive = false;
+
+      /* ===========================================================
+         5. RESIZE & INPUT HANDLING
+         =========================================================== */
+      function resize() {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+        player.baseY = canvas.height - Math.max(82, Math.min(115, canvas.height * 0.14));
+        if (!player.hopping) player.y = player.baseY;
+        player.x = Math.max(player.r + 12, Math.min(canvas.width - player.r - 12, player.x));
+        player.targetX = player.x;
+      }
+
+      window.addEventListener('resize', resize);
+
+      window.addEventListener('keydown', e => {
+        const k = e.key.toLowerCase();
+        keys[k] = true;
+        if (k === ' ' && state === 'playing') {
+          e.preventDefault();
+          triggerHeadbutt();
+        }
+      });
+
+      window.addEventListener('keyup', e => {
+        keys[e.key.toLowerCase()] = false;
+      });
+
+      // Mouse & Touch Follow + Tap/Click to Headbutt
+      canvas.addEventListener('mousemove', e => {
+        if (state !== 'playing') return;
+        pointerActive = true;
+        player.targetX = e.clientX;
+      });
+
+      canvas.addEventListener('mousedown', e => {
+        if (state !== 'playing') return;
+        SFX.init();
+        pointerActive = true;
+        player.targetX = e.clientX;
+        triggerHeadbutt();
+      });
+
+      canvas.addEventListener('touchstart', e => {
+        if (state !== 'playing') return;
+        SFX.init();
+        const t = e.touches[0];
+        if (t) {
+          pointerActive = true;
+          player.targetX = t.clientX;
+          triggerHeadbutt();
+        }
+      }, { passive: true });
+
+      canvas.addEventListener('touchmove', e => {
+        if (state !== 'playing') return;
+        const t = e.touches[0];
+        if (t) {
+          pointerActive = true;
+          player.targetX = t.clientX;
+        }
+      }, { passive: true });
+
+      function triggerHeadbutt() {
+        if (player.hopping || player.hopCooldown > 0) return;
+        player.hopping = true;
+        player.vy = -760;
+        player.hopCooldown = 0.45;
+        player.scaleX = 0.76;
+        player.scaleY = 1.32;
+        SFX.boing();
+        spawnBurst(player.x, player.y + 30, '#facc15', 8);
+      }
+
+      /* ===========================================================
+         6. PHOTO UPLOAD & SELFIE FRAMING CONTROLS
+         =========================================================== */
+      function loadPhotoFile(file) {
+        if (!file || !file.type.startsWith('image/')) return;
+        const reader = new FileReader();
+        reader.onload = ev => {
+          const img = new Image();
+          img.onload = () => {
+            customFace.img = img;
+            ui.slidersBox.classList.remove('hidden');
+            ui.dropSub.textContent = 'Photo loaded! Tweak framing below';
+            SFX.init();
+            SFX.slurpPop();
+          };
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      }
+
+      ui.dropArea.addEventListener('click', () => ui.faceFileInput.click());
+      ui.faceFileInput.addEventListener('change', e => {
+        if (e.target.files && e.target.files[0]) loadPhotoFile(e.target.files[0]);
+      });
+
+      // Drag & drop anywhere on the start overlay
+      ui.startOverlay.addEventListener('dragover', e => {
+        e.preventDefault();
+        ui.dropArea.classList.add('dragover');
+      });
+      ui.startOverlay.addEventListener('dragleave', () => ui.dropArea.classList.remove('dragover'));
+      ui.startOverlay.addEventListener('drop', e => {
+        e.preventDefault();
+        ui.dropArea.classList.remove('dragover');
+        if (e.dataTransfer.files && e.dataTransfer.files[0]) loadPhotoFile(e.dataTransfer.files[0]);
+      });
+
+      ui.zoomRange.addEventListener('input', e => {
+        customFace.zoom = parseFloat(e.target.value);
+        ui.zoomVal.textContent = customFace.zoom.toFixed(1) + 'x';
+      });
+      ui.xRange.addEventListener('input', e => {
+        customFace.offsetX = parseInt(e.target.value, 10);
+        ui.xVal.textContent = customFace.offsetX + '%';
+      });
+      ui.yRange.addEventListener('input', e => {
+        customFace.offsetY = parseInt(e.target.value, 10);
+        ui.yVal.textContent = customFace.offsetY + '%';
+      });
+      ui.resetFaceBtn.addEventListener('click', () => {
+        customFace.img = null;
+        ui.faceFileInput.value = '';
+        ui.slidersBox.classList.add('hidden');
+        ui.dropSub.textContent = 'Auto-framed for portrait selfies!';
+      });
+
+      /* ===========================================================
+         7. SPAWNERS & ENTITY HELPERS
+         =========================================================== */
+      function spawnFallingItem() {
+        const diff = 1 + Math.min(1.6, elapsed / 45);
+        const pad = 42;
+        const x = pad + Math.random() * (canvas.width - pad * 2);
+
+        // ~52% good items, ~48% hazards (scales slightly harder over time)
+        const hazardChance = Math.min(0.62, 0.44 + elapsed * 0.0025);
+        const isHazard = Math.random() < hazardChance;
+
+        if (!isHazard) {
+          const r = Math.random();
+          if (r < 0.46) {
+            items.push({ kind: 'momo', good: true, x, y: -36, vy: (200 + Math.random() * 75) * diff, r: 24, rot: 0, vrot: (Math.random() - 0.5) * 2 });
+          } else if (r < 0.72) {
+            items.push({ kind: 'chiya', good: true, x, y: -36, vy: (220 + Math.random() * 80) * diff, r: 24, rot: 0, vrot: 0 });
+          } else if (r < 0.90) {
+            items.push({ kind: 'wifi', good: true, x, y: -36, vy: (240 + Math.random() * 85) * diff, r: 24, rot: 0, vrot: 0 });
+          } else {
+            items.push({ kind: 'hat', good: true, x, y: -36, vy: (190 + Math.random() * 60) * diff, r: 26, rot: 0, vrot: (Math.random() - 0.5) * 1.5 });
+          }
+        } else {
+          const r = Math.random();
+          if (r < 0.34) {
+            // Flying Chappal (curves slightly toward player)
+            items.push({ kind: 'chappal', good: false, x, y: -40, vx: 0, vy: (240 + Math.random() * 80) * diff, r: 25, rot: 0, vrot: 10, name: 'a Flying Chappal' });
+          } else if (r < 0.60) {
+            // Falling Ceiling Fan
+            items.push({ kind: 'fan', good: false, x, y: -48, vx: 0, vy: (280 + Math.random() * 90) * diff, r: 34, rot: 0, vrot: 16, name: 'a Falling Ceiling Fan' });
+          } else if (r < 0.82) {
+            // Pop Quiz / Due 11:59 PM paper
+            items.push({ kind: 'quiz', good: false, x, y: -36, baseX: x, phase: Math.random() * 6.28, vy: (165 + Math.random() * 65) * diff, r: 24, rot: 0, name: 'a Due 11:59 PM Assignment' });
+          } else {
+            // 7:00 AM Alarm Clock
+            items.push({ kind: 'alarm', good: false, x, y: -36, vx: 0, vy: (230 + Math.random() * 75) * diff, r: 25, rot: 0, name: 'a 7:00 AM Alarm Clock' });
+          }
+        }
+      }
+
+      function spawnPigeon() {
+        const fromLeft = Math.random() < 0.5;
+        pigeons.push({
+          x: fromLeft ? -45 : canvas.width + 45,
+          y: 78 + Math.random() * 48,
+          vx: (fromLeft ? 1 : -1) * (170 + Math.random() * 70),
+          dropped: false,
+          dropX: 80 + Math.random() * (canvas.width - 160)
+        });
+      }
+
+      function spawnBurst(x, y, color, count = 14) {
+        for (let i = 0; i < count; i++) {
+          const ang = Math.random() * Math.PI * 2;
+          const spd = 70 + Math.random() * 210;
+          particles.push({
+            x, y,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd - 60,
+            size: 4 + Math.random() * 5,
+            color,
+            life: 0.55 + Math.random() * 0.35,
+            maxLife: 0.9
+          });
+        }
+      }
+
+      function addFloatText(x, y, text, color = '#111827', size = 24) {
+        floatTexts.push({ x, y, text, color, size, life: 1.05, vy: -85 });
+      }
+
+      function updateHUD() {
+        ui.scoreVal.textContent = score;
+        ui.comboVal.textContent = combo;
+        if (combo >= 5) ui.comboPill.classList.add('fever');
+        else ui.comboPill.classList.remove('fever');
+
+        let hHtml = '';
+        for (let i = 0; i < 3; i++) {
+          hHtml += i < hearts ? '<span>❤️</span>' : '<span class="heart-lost">❤️</span>';
+        }
+        ui.heartsBox.innerHTML = hHtml;
+      }
+
+      /* ===========================================================
+         8. GAME LIFECYCLE
+         =========================================================== */
+      function startGame() {
+        SFX.init();
+        score = 0;
+        combo = 0;
+        hearts = 3;
+        elapsed = 0;
+        items = [];
+        particles = [];
+        floatTexts = [];
+        pigeons = [];
+        spawnTimer = 0.4;
+        pigeonTimer = 7.5;
+        speechTimer = 2.0;
+        shakeTime = 0;
+        freezeTimer = 0;
+        redFlash = 0;
+
+        player.x = canvas.width / 2;
+        player.targetX = player.x;
+        player.y = player.baseY;
+        player.vy = 0;
+        player.hopping = false;
+        player.hopCooldown = 0;
+        player.invuln = 0;
+        player.hitAnim = 0;
+        player.spin = 0;
+        player.hasShield = false;
+        player.caffeineTimer = 0;
+        player.speech = 'Bro what is up there?';
+        player.speechLife = 2.6;
+
+        state = 'playing';
+        ui.startOverlay.classList.add('hidden');
+        ui.gameOverOverlay.classList.add('hidden');
+        updateHUD();
+      }
+
+      function triggerGameOver() {
+        state = 'gameover';
+        SFX.sadTrombone();
+        if (score > highScore) {
+          highScore = score;
+          localStorage.setItem(STORAGE_KEY, String(highScore));
+        }
+
+        let rank = 'Novice Ceiling Starer';
+        if (score >= 3500) rank = 'Ceiling Legend';
+        else if (score >= 1800) rank = 'Professional Dodger';
+        else if (score >= 700) rank = 'Certified Overthinker';
+
+        ui.defeatCause.textContent = 'Taken out by ' + lastDefeatCause;
+        ui.rankBadge.textContent = '🏅 ' + rank;
+        ui.finalScore.textContent = score;
+        ui.highScore.textContent = highScore;
+        ui.gameOverOverlay.classList.remove('hidden');
+      }
+
+      /* ===========================================================
+         9. UPDATE LOOP
+         =========================================================== */
+      function update(dt) {
+        clock += dt;
+
+        if (state !== 'playing') return;
+
+        if (freezeTimer > 0) {
+          freezeTimer -= dt;
+          return;
+        }
+
+        elapsed += dt;
+        if (shakeTime > 0) shakeTime -= dt;
+        if (redFlash > 0) redFlash = Math.max(0, redFlash - dt * 2.5);
+        if (player.hopCooldown > 0) player.hopCooldown -= dt;
+        if (player.invuln > 0) player.invuln -= dt;
+        if (player.hitAnim > 0) {
+          player.hitAnim -= dt;
+          player.spin += dt * 16;
+        } else {
+          player.spin = 0;
+        }
+        if (player.caffeineTimer > 0) player.caffeineTimer -= dt;
+
+        // Random deadpan speech bubbles
+        speechTimer -= dt;
+        if (player.speechLife > 0) player.speechLife -= dt;
+        if (speechTimer <= 0) {
+          speechTimer = 5.5 + Math.random() * 4.5;
+          player.speech = SPEECH_LINES[Math.floor(Math.random() * SPEECH_LINES.length)];
+          player.speechLife = 2.6;
+        }
+
+        // Player horizontal movement (Keyboard or smooth pointer follow)
+        const moveSpeed = player.caffeineTimer > 0 ? 740 : 520;
+        let kbDir = 0;
+        if (keys['a'] || keys['arrowleft']) kbDir -= 1;
+        if (keys['d'] || keys['arrowright']) kbDir += 1;
+
+        const prevX = player.x;
+        if (kbDir !== 0) {
+          pointerActive = false;
+          player.x += kbDir * moveSpeed * dt;
+          player.targetX = player.x;
+        } else if (pointerActive) {
+          const followRate = player.caffeineTimer > 0 ? 18 : 13;
+          player.x += (player.targetX - player.x) * Math.min(1, dt * followRate);
+        }
+
+        player.x = Math.max(player.r + 10, Math.min(canvas.width - player.r - 10, player.x));
+        player.vx = (player.x - prevX) / Math.max(0.001, dt);
+
+        // Headbutt hop physics
+        if (player.hopping) {
+          player.y += player.vy * dt;
+          player.vy += 2200 * dt;
+          if (player.y >= player.baseY) {
+            player.y = player.baseY;
+            player.vy = 0;
+            player.hopping = false;
+            player.scaleX = 1.28;
+            player.scaleY = 0.74;
+          }
+        }
+
+        // Squash & stretch recovery
+        const speedSquash = Math.min(0.18, Math.abs(player.vx) / 3600);
+        const targetSX = player.hitAnim > 0 ? 1.38 : 1 + speedSquash;
+        const targetSY = player.hitAnim > 0 ? 0.62 : 1 - speedSquash * 0.7;
+        player.scaleX += (targetSX - player.scaleX) * Math.min(1, dt * 12);
+        player.scaleY += (targetSY - player.scaleY) * Math.min(1, dt * 12);
+
+        // Spawning items
+        spawnTimer -= dt;
+        if (spawnTimer <= 0) {
+          spawnFallingItem();
+          spawnTimer = Math.max(0.28, 0.85 - elapsed * 0.008) * (0.8 + Math.random() * 0.4);
+        }
+
+        // Spawning suspicious pigeons
+        pigeonTimer -= dt;
+        if (pigeonTimer <= 0) {
+          spawnPigeon();
+          pigeonTimer = 8 + Math.random() * 6;
+        }
+
+        for (let i = pigeons.length - 1; i >= 0; i--) {
+          const p = pigeons[i];
+          p.x += p.vx * dt;
+          if (!p.dropped && ((p.vx > 0 && p.x >= p.dropX) || (p.vx < 0 && p.x <= p.dropX))) {
+            p.dropped = true;
+            items.push({
+              kind: 'splat',
+              good: false,
+              x: p.x,
+              y: p.y + 18,
+              vx: 0,
+              vy: 290,
+              r: 18,
+              rot: 0,
+              name: 'a Suspicious Pigeon Splat'
+            });
+          }
+          if (p.x < -80 || p.x > canvas.width + 80) pigeons.splice(i, 1);
+        }
+
+        // Update falling items
+        const isFever = combo >= 5;
+        for (let i = items.length - 1; i >= 0; i--) {
+          const it = items[i];
+
+          if (it.deflected) {
+            it.x += it.vx * dt;
+            it.y += it.vy * dt;
+            it.rot += 18 * dt;
+            if (it.y < -120 || it.x < -120 || it.x > canvas.width + 120) items.splice(i, 1);
+            continue;
+          }
+
+          // Caffeine magnet pulls good items slightly toward head
+          if (it.good && player.caffeineTimer > 0) {
+            const dx = player.x - it.x;
+            const dy = player.y - it.y;
+            const dist = Math.hypot(dx, dy);
+            if (dist < 240 && dist > 1) {
+              it.x += (dx / dist) * 260 * dt;
+            }
+          }
+
+          // Special hazard motion
+          if (it.kind === 'chappal') {
+            const steer = Math.sign(player.x - it.x) * 85;
+            it.vx += (steer - it.vx) * dt * 2.2;
+            it.x += it.vx * dt;
+          } else if (it.kind === 'quiz') {
+            it.phase += dt * 4.5;
+            it.x = it.baseX + Math.sin(it.phase) * 72;
+            it.rot = Math.cos(it.phase) * 0.45;
+          }
+
+          it.y += it.vy * dt;
+          if (it.vrot) it.rot += it.vrot * dt;
+
+          // Collision with player head
+          const dist = Math.hypot(it.x - player.x, it.y - player.y);
+          if (dist < player.r + it.r - 4) {
+            if (it.good) {
+              // Caught a good item!
+              combo++;
+              if (combo === 5) {
+                SFX.fever();
+                addFloatText(player.x, player.y - 75, '🔥 FEVER MODE! 2X PTS!', '#f43f5e', 28);
+              }
+              const mult = combo >= 5 ? 2 : 1;
+
+              if (it.kind === 'momo') {
+                score += 100 * mult;
+                SFX.slurpPop();
+                addFloatText(it.x, it.y, 'YUM! +' + (100 * mult), '#16a34a', 24);
+                spawnBurst(it.x, it.y, '#facc15', 14);
+              } else if (it.kind === 'chiya') {
+                score += 150 * mult;
+                player.caffeineTimer = 5.5;
+                SFX.slurpPop();
+                addFloatText(it.x, it.y, 'CAFFEINE RUSH!', '#f97316', 25);
+                spawnBurst(it.x, it.y, '#f97316', 16);
+              } else if (it.kind === 'wifi') {
+                score += 200 * mult;
+                SFX.coin();
+                addFloatText(it.x, it.y, 'FINALLY 5G! +' + (200 * mult), '#0284c7', 25);
+                spawnBurst(it.x, it.y, '#06b6d4', 16);
+              } else if (it.kind === 'hat') {
+                player.hasShield = true;
+                score += 100 * mult;
+                SFX.coin();
+                addFloatText(it.x, it.y, 'PIRATE SHIELD!', '#7c3aed', 25);
+                spawnBurst(it.x, it.y, '#ffffff', 16);
+              }
+
+              player.scaleX = 1.24;
+              player.scaleY = 0.8;
+              items.splice(i, 1);
+              updateHUD();
+              continue;
+            } else {
+              // Hazard collision!
+              // If player is actively hopping upward -> SUPER HEADBUTT DEFLECT!
+              if (player.hopping && player.vy < 120) {
+                it.deflected = true;
+                it.vx = (it.x - player.x) * 9 + (Math.random() - 0.5) * 260;
+                it.vy = -780;
+                score += 75 * (isFever ? 2 : 1);
+                SFX.deflect();
+                addFloatText(it.x, it.y - 10, 'DEFLECTED! +75', '#22c55e', 24);
+                spawnBurst(it.x, it.y, '#22c55e', 14);
+                updateHUD();
+                continue;
+              }
+
+              if (player.invuln > 0) continue;
+
+              // Shield absorbs hit
+              if (player.hasShield) {
+                player.hasShield = false;
+                player.invuln = 1.1;
+                SFX.bonk();
+                shakeTime = 0.22;
+                shakeMag = 8;
+                addFloatText(player.x, player.y - 60, 'HAT SAVED YOU!', '#8b5cf6', 26);
+                spawnBurst(player.x, player.y - 40, '#ffffff', 18);
+                items.splice(i, 1);
+                continue;
+              }
+
+              // Direct BONK!
+              hearts--;
+              combo = 0;
+              player.invuln = 1.3;
+              player.hitAnim = 0.55;
+              freezeTimer = 0.11;
+              redFlash = 0.65;
+              shakeTime = 0.35;
+              shakeMag = 14;
+              lastDefeatCause = it.name || 'the Ceiling';
+
+              if (it.kind === 'chappal') {
+                SFX.vineBoom();
+                addFloatText(player.x, player.y - 65, 'FLYING CHAPPAL!', '#ef4444', 30);
+              } else if (it.kind === 'fan') {
+                SFX.vineBoom();
+                addFloatText(player.x, player.y - 65, 'NOT THE CEILING FAN!!', '#ef4444', 28);
+              } else {
+                SFX.bonk();
+                const cap = HIT_CAPTIONS[Math.floor(Math.random() * HIT_CAPTIONS.length)];
+                addFloatText(player.x, player.y - 65, cap, '#ef4444', 28);
+              }
+
+              spawnBurst(player.x, player.y, '#ef4444', 20);
+              items.splice(i, 1);
+              updateHUD();
+
+              if (hearts <= 0) {
+                triggerGameOver();
+                return;
+              }
+              continue;
+            }
+          }
+
+          if (it.y > canvas.height + 70) {
+            items.splice(i, 1);
+          }
+        }
+
+        // Update particles
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.vy += 420 * dt;
+          p.life -= dt;
+          if (p.life <= 0) particles.splice(i, 1);
+        }
+
+        // Update floating texts
+        for (let i = floatTexts.length - 1; i >= 0; i--) {
+          const f = floatTexts[i];
+          f.y += f.vy * dt;
+          f.life -= dt;
+          if (f.life <= 0) floatTexts.splice(i, 1);
+        }
+      }
+
+      /* ===========================================================
+         10. RENDERING (COMIC ART, FACE PHYSICS, ITEMS)
+         =========================================================== */
+      function drawBackground() {
+        const w = canvas.width;
+        const h = canvas.height;
+
+        // Subtle comic-book halftone / rays background
+        const bgGrad = ctx.createLinearGradient(0, 0, 0, h);
+        bgGrad.addColorStop(0, '#fef08a');
+        bgGrad.addColorStop(0.55, '#fffbeb');
+        bgGrad.addColorStop(1, '#fde68a');
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, w, h);
+
+        // Ceiling strip at top
+        ctx.fillStyle = '#e5e7eb';
+        ctx.fillRect(0, 0, w, 26);
+        ctx.fillStyle = '#111827';
+        ctx.fillRect(0, 26, w, 4);
+
+        // Subtle ceiling cracks
+        ctx.strokeStyle = 'rgba(17,24,39,0.22)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(w * 0.25, 0); ctx.lineTo(w * 0.26, 14); ctx.lineTo(w * 0.24, 24);
+        ctx.moveTo(w * 0.72, 0); ctx.lineTo(w * 0.71, 16); ctx.lineTo(w * 0.74, 25);
+        ctx.stroke();
+
+        // Floor shadow line
+        ctx.fillStyle = 'rgba(17,24,39,0.08)';
+        ctx.fillRect(0, player.baseY + 48, w, h - player.baseY);
+      }
+
+      /**
+       * Draws the player head (either uploaded photo with circular mask + smart selfie framing,
+       * or the expressive cartoon fallback permanently staring straight UP), plus hoodie collar,
+       * Pirate Hat shield, and Fever Mode pixel sunglasses.
+       */
+      function drawHead(tctx, x, y, r, opts = {}) {
+        const sx = opts.scaleX || 1;
+        const sy = opts.scaleY || 1;
+        const spin = opts.spin || 0;
+        const fever = !!opts.fever;
+        const shield = !!opts.shield;
+        const caffeine = !!opts.caffeine;
+
+        tctx.save();
+        tctx.translate(x, y);
+        tctx.rotate(spin);
+        tctx.scale(sx, sy);
+
+        // Fever rainbow aura or caffeine glow
+        if (fever) {
+          const hue = (clock * 260) % 360;
+          tctx.save();
+          tctx.strokeStyle = `hsl(${hue}, 95%, 55%)`;
+          tctx.lineWidth = 8;
+          tctx.beginPath();
+          tctx.arc(0, 0, r + 9 + Math.sin(clock * 14) * 3, 0, Math.PI * 2);
+          tctx.stroke();
+          tctx.restore();
+        } else if (caffeine) {
+          tctx.strokeStyle = 'rgba(249, 115, 22, 0.7)';
+          tctx.lineWidth = 6;
+          tctx.beginPath();
+          tctx.arc(0, 0, r + 6, 0, Math.PI * 2);
+          tctx.stroke();
+        }
+
+        // Tiny Black Hoodie Collar underneath head
+        tctx.fillStyle = '#111827';
+        tctx.strokeStyle = '#000000';
+        tctx.lineWidth = 3.5;
+        tctx.beginPath();
+        tctx.roundRect(-r * 0.72, r * 0.58, r * 1.44, r * 0.56, 12);
+        tctx.fill();
+        tctx.stroke();
+
+        // Hoodie drawstrings
+        tctx.strokeStyle = '#e5e7eb';
+        tctx.lineWidth = 2.5;
+        tctx.beginPath();
+        tctx.moveTo(-r * 0.22, r * 0.72); tctx.lineTo(-r * 0.25, r * 1.05);
+        tctx.moveTo(r * 0.22, r * 0.72); tctx.lineTo(r * 0.25, r * 1.05);
+        tctx.stroke();
+
+        if (customFace.img) {
+          // Circular-masked uploaded photo
+          tctx.save();
+          tctx.beginPath();
+          tctx.arc(0, 0, r, 0, Math.PI * 2);
+          tctx.clip();
+
+          const iw = customFace.img.naturalWidth || customFace.img.width;
+          const ih = customFace.img.naturalHeight || customFace.img.height;
+          const baseScale = Math.max((r * 2) / iw, (r * 2) / ih);
+          const drawW = iw * baseScale * customFace.zoom;
+          const drawH = ih * baseScale * customFace.zoom;
+
+          const fx = (customFace.offsetX / 100) * drawW;
+          const fy = (customFace.offsetY / 100) * drawH;
+          tctx.drawImage(customFace.img, -fx, -fy, drawW, drawH);
+          tctx.restore();
+
+          // Bold comic outline
+          tctx.strokeStyle = '#111827';
+          tctx.lineWidth = 4;
+          tctx.beginPath();
+          tctx.arc(0, 0, r, 0, Math.PI * 2);
+          tctx.stroke();
+        } else {
+          // Expressive Cartoon Fallback (messy curly hair, light mustache, eyes staring UP)
+          tctx.fillStyle = '#e0ac88';
+          tctx.strokeStyle = '#111827';
+          tctx.lineWidth = 4;
+          tctx.beginPath();
+          tctx.arc(0, 0, r, 0, Math.PI * 2);
+          tctx.fill();
+          tctx.stroke();
+
+          // Messy curly black hair on top
+          tctx.fillStyle = '#111827';
+          const curls = [
+            [-r * 0.65, -r * 0.68, r * 0.36],
+            [-r * 0.25, -r * 0.92, r * 0.42],
+            [r * 0.25, -r * 0.90, r * 0.42],
+            [r * 0.65, -r * 0.66, r * 0.36],
+            [0, -r * 0.78, r * 0.38]
+          ];
+          for (const [cx, cy, cr] of curls) {
+            tctx.beginPath();
+            tctx.arc(cx, cy, cr, 0, Math.PI * 2);
+            tctx.fill();
+          }
+
+          // Big eyes permanently staring straight UP
+          for (const ex of [-r * 0.34, r * 0.34]) {
+            tctx.fillStyle = '#ffffff';
+            tctx.strokeStyle = '#111827';
+            tctx.lineWidth = 2.8;
+            tctx.beginPath();
+            tctx.ellipse(ex, -r * 0.08, r * 0.21, r * 0.25, 0, 0, Math.PI * 2);
+            tctx.fill();
+            tctx.stroke();
+
+            // Pupils locked at top of eyes!
+            tctx.fillStyle = '#111827';
+            tctx.beginPath();
+            tctx.arc(ex, -r * 0.20, r * 0.095, 0, Math.PI * 2);
+            tctx.fill();
+            tctx.fillStyle = '#ffffff';
+            tctx.beginPath();
+            tctx.arc(ex - 2, -r * 0.23, r * 0.035, 0, Math.PI * 2);
+            tctx.fill();
+          }
+
+          // Light mustache
+          tctx.strokeStyle = '#291e1a';
+          tctx.lineWidth = 3;
+          tctx.lineCap = 'round';
+          tctx.beginPath();
+          tctx.moveTo(-r * 0.26, r * 0.34);
+          tctx.quadraticCurveTo(0, r * 0.25, r * 0.26, r * 0.34);
+          tctx.stroke();
+
+          // Deadpan unbothered mouth
+          tctx.strokeStyle = '#111827';
+          tctx.lineWidth = 3;
+          tctx.beginPath();
+          tctx.moveTo(-r * 0.20, r * 0.48);
+          tctx.lineTo(r * 0.20, r * 0.48);
+          tctx.stroke();
+        }
+
+        // FEVER MODE: Cool Pixel Sunglasses
+        if (fever) {
+          tctx.fillStyle = '#111827';
+          tctx.fillRect(-r * 0.72, -r * 0.22, r * 1.44, r * 0.12);
+          tctx.fillRect(-r * 0.66, -r * 0.22, r * 0.54, r * 0.32);
+          tctx.fillRect(r * 0.12, -r * 0.22, r * 0.54, r * 0.32);
+          // Pixel glare
+          tctx.fillStyle = '#ffffff';
+          tctx.fillRect(-r * 0.56, -r * 0.14, r * 0.12, r * 0.12);
+          tctx.fillRect(r * 0.22, -r * 0.14, r * 0.12, r * 0.12);
+        }
+
+        // WHITE SPOTTED PIRATE HAT SHIELD
+        if (shield) {
+          tctx.save();
+          tctx.translate(0, -r * 0.88);
+          tctx.fillStyle = '#f8fafc';
+          tctx.strokeStyle = '#111827';
+          tctx.lineWidth = 3.5;
+          // Fluffy dome
+          tctx.beginPath();
+          tctx.arc(0, 0, r * 0.78, Math.PI, 0);
+          tctx.closePath();
+          tctx.fill();
+          tctx.stroke();
+          // Brim
+          tctx.beginPath();
+          tctx.roundRect(-r * 0.92, -6, r * 1.84, 14, 7);
+          tctx.fill();
+          tctx.stroke();
+          // Black spots
+          tctx.fillStyle = '#111827';
+          [[-14, -14, 5], [10, -18, 6], [22, -8, 4.5], [-4, -24, 4]].forEach(([sx2, sy2, sr]) => {
+            tctx.beginPath();
+            tctx.arc(sx2, sy2, sr, 0, Math.PI * 2);
+            tctx.fill();
+          });
+          tctx.restore();
+        }
+
+        tctx.restore();
+      }
+
+      function drawItem(it) {
+        ctx.save();
+        ctx.translate(it.x, it.y);
+        if (it.kind === 'alarm') {
+          ctx.translate((Math.random() - 0.5) * 5, (Math.random() - 0.5) * 5);
+        }
+        ctx.rotate(it.rot || 0);
+
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = '#111827';
+
+        if (it.kind === 'momo') {
+          // Steaming Momo Dumpling
+          ctx.fillStyle = '#fef3c7';
+          ctx.beginPath();
+          ctx.arc(0, 4, 20, Math.PI, 0);
+          ctx.quadraticCurveTo(20, 14, 0, 14);
+          ctx.quadraticCurveTo(-20, 14, -20, 4);
+          ctx.fill();
+          ctx.stroke();
+          // Crimps
+          ctx.beginPath();
+          ctx.moveTo(-8, -12); ctx.lineTo(-4, -2);
+          ctx.moveTo(0, -15); ctx.lineTo(0, -2);
+          ctx.moveTo(8, -12); ctx.lineTo(4, -2);
+          ctx.stroke();
+        } else if (it.kind === 'chiya') {
+          // Hot Chiya / Energy Cup
+          ctx.fillStyle = '#f97316';
+          ctx.beginPath();
+          ctx.roundRect(-14, -14, 28, 30, 6);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(-16, -18, 32, 7);
+          ctx.strokeRect(-16, -18, 32, 7);
+          ctx.fillStyle = '#fef08a';
+          ctx.font = '900 13px Inter';
+          ctx.textAlign = 'center';
+          ctx.fillText('⚡', 0, 6);
+        } else if (it.kind === 'wifi') {
+          // Full Wi-Fi 5G Badge
+          ctx.fillStyle = '#06b6d4';
+          ctx.beginPath();
+          ctx.arc(0, 0, 21, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.arc(0, 8, 14, Math.PI * 1.25, Math.PI * 1.75); ctx.stroke();
+          ctx.beginPath(); ctx.arc(0, 8, 8, Math.PI * 1.25, Math.PI * 1.75); ctx.stroke();
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath(); ctx.arc(0, 9, 3, 0, Math.PI * 2); ctx.fill();
+        } else if (it.kind === 'hat') {
+          // White Spotted Pirate Hat Power-Up
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.arc(0, 4, 18, Math.PI, 0);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillRect(-22, 2, 44, 7);
+          ctx.strokeRect(-22, 2, 44, 7);
+          ctx.fillStyle = '#111827';
+          ctx.beginPath(); ctx.arc(-6, -5, 3.5, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(7, -7, 4, 0, Math.PI * 2); ctx.fill();
+        } else if (it.kind === 'chappal') {
+          // Flying Chappal / Slipper
+          ctx.fillStyle = '#ef4444';
+          ctx.beginPath();
+          ctx.ellipse(0, 0, 14, 26, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.strokeStyle = '#fef08a';
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.moveTo(-10, 4); ctx.lineTo(0, -12); ctx.lineTo(10, 4);
+          ctx.stroke();
+        } else if (it.kind === 'fan') {
+          // Giant Spinning Ceiling Fan
+          ctx.fillStyle = '#64748b';
+          for (let b = 0; b < 3; b++) {
+            ctx.save();
+            ctx.rotate((b * Math.PI * 2) / 3);
+            ctx.beginPath();
+            ctx.roundRect(-7, -34, 14, 30, 5);
+            ctx.fill();
+            ctx.stroke();
+            ctx.restore();
+          }
+          ctx.fillStyle = '#facc15';
+          ctx.beginPath();
+          ctx.arc(0, 0, 9, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        } else if (it.kind === 'quiz') {
+          // Due 11:59 PM Assignment Paper
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(-18, -22, 36, 44);
+          ctx.strokeRect(-18, -22, 36, 44);
+          ctx.fillStyle = '#ef4444';
+          ctx.font = '900 10px Inter';
+          ctx.textAlign = 'center';
+          ctx.fillText('DUE', 0, -6);
+          ctx.fillText('11:59', 0, 6);
+          ctx.fillText('PM!', 0, 17);
+        } else if (it.kind === 'alarm') {
+          // 7:00 AM Alarm Clock
+          ctx.fillStyle = '#f43f5e';
+          ctx.beginPath(); ctx.arc(0, 2, 19, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath(); ctx.arc(0, 2, 13, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#111827';
+          ctx.font = '900 9px Inter';
+          ctx.textAlign = 'center';
+          ctx.fillText('7AM', 0, 5);
+        } else if (it.kind === 'splat') {
+          // Funny Pigeon Splat
+          ctx.fillStyle = '#f8fafc';
+          ctx.beginPath();
+          ctx.arc(0, 0, 13, 0, Math.PI * 2);
+          ctx.arc(-8, 6, 7, 0, Math.PI * 2);
+          ctx.arc(9, 4, 6, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
+
+        ctx.restore();
+      }
+
+      function drawPigeons() {
+        for (const p of pigeons) {
+          ctx.save();
+          ctx.translate(p.x, p.y + Math.sin(clock * 14) * 5);
+          if (p.vx < 0) ctx.scale(-1, 1);
+          ctx.fillStyle = '#94a3b8';
+          ctx.strokeStyle = '#111827';
+          ctx.lineWidth = 3;
+          // Body
+          ctx.beginPath();
+          ctx.ellipse(0, 0, 20, 12, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          // Head
+          ctx.beginPath();
+          ctx.arc(16, -8, 9, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          // Beak
+          ctx.fillStyle = '#f97316';
+          ctx.beginPath();
+          ctx.moveTo(24, -10); ctx.lineTo(32, -7); ctx.lineTo(24, -4);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+          // Suspicious eye
+          ctx.fillStyle = '#111827';
+          ctx.beginPath(); ctx.arc(18, -9, 2.2, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+        }
+      }
+
+      function drawSpeechBubble() {
+        if (player.speechLife <= 0 || !player.speech) return;
+        ctx.save();
+        ctx.font = '800 13px Inter, sans-serif';
+        const tw = ctx.measureText(player.speech).width;
+        const bw = tw + 22;
+        const bh = 30;
+        const bx = Math.max(12, Math.min(canvas.width - bw - 12, player.x - bw / 2));
+        const by = player.y - player.r - 56;
+
+        ctx.fillStyle = '#ffffff';
+        ctx.strokeStyle = '#111827';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.roundRect(bx, by, bw, bh, 12);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#111827';
+        ctx.textAlign = 'center';
+        ctx.fillText(player.speech, bx + bw / 2, by + 19);
+        ctx.restore();
+      }
+
+      function render() {
+        ctx.save();
+        if (shakeTime > 0) {
+          const mag = shakeMag * (shakeTime / 0.35);
+          ctx.translate((Math.random() - 0.5) * mag, (Math.random() - 0.5) * mag);
+        }
+
+        drawBackground();
+        drawPigeons();
+        for (const it of items) drawItem(it);
+
+        // Ground shadow under player
+        ctx.fillStyle = 'rgba(17,24,39,0.22)';
+        const shadowScale = Math.max(0.45, 1 - (player.baseY - player.y) / 260);
+        ctx.beginPath();
+        ctx.ellipse(player.x, player.baseY + 46, 38 * shadowScale, 10 * shadowScale, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Player Head
+        if (player.invuln <= 0 || Math.floor(clock * 16) % 2 === 0) {
+          drawHead(ctx, player.x, player.y, player.r, {
+            scaleX: player.scaleX,
+            scaleY: player.scaleY,
+            spin: player.spin,
+            fever: combo >= 5,
+            shield: player.hasShield,
+            caffeine: player.caffeineTimer > 0
+          });
+        }
+
+        drawSpeechBubble();
+
+        // Particles
+        for (const p of particles) {
+          ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+          ctx.fillStyle = p.color;
+          ctx.strokeStyle = '#111827';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+
+        // Floating meme/score texts
+        for (const f of floatTexts) {
+          ctx.save();
+          ctx.globalAlpha = Math.min(1, f.life * 1.4);
+          ctx.font = `900 ${f.size}px Bangers, Inter, sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.lineWidth = 4;
+          ctx.strokeStyle = '#111827';
+          ctx.strokeText(f.text, f.x, f.y);
+          ctx.fillStyle = f.color;
+          ctx.fillText(f.text, f.x, f.y);
+          ctx.restore();
+        }
+
+        // Red damage flash
+        if (redFlash > 0) {
+          ctx.fillStyle = `rgba(239, 68, 68, ${redFlash * 0.45})`;
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+        }
+
+        ctx.restore();
+
+        // Live bouncy preview on Start Screen
+        if (!ui.startOverlay.classList.contains('hidden')) {
+          pctx.clearRect(0, 0, 94, 94);
+          const bounce = Math.sin(clock * 5.5) * 0.06;
+          drawHead(pctx, 47, 46, 30, {
+            scaleX: 1 - bounce,
+            scaleY: 1 + bounce,
+            fever: false,
+            shield: false
+          });
+        }
+      }
+
+      function loop(ts) {
+        if (!lastTime) lastTime = ts;
+        const dt = Math.min(0.05, (ts - lastTime) / 1000);
+        lastTime = ts;
+
+        update(dt);
+        render();
+        requestAnimationFrame(loop);
+      }
+
+      /* ===========================================================
+         11. BUTTON WIRING & INIT
+         =========================================================== */
+      ui.playBtn.addEventListener('click', startGame);
+      ui.playAgainBtn.addEventListener('click', startGame);
+
+      ui.swapFaceBtn.addEventListener('click', () => {
+        state = 'start';
+        ui.playBtn.textContent = 'BACK TO STARING!';
+        ui.startOverlay.classList.remove('hidden');
+      });
+
+      ui.muteBtn.addEventListener('click', () => {
+        SFX.muted = !SFX.muted;
+        ui.muteBtn.textContent = SFX.muted ? '🔇 Muted' : '🔊 SFX';
+      });
+
+      window.onload = function () {
+        resize();
+        updateHUD();
+        requestAnimationFrame(loop);
+      };
+    })();
+  </script>
+</body>
+</html>
